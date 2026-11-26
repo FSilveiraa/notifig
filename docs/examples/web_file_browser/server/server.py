@@ -1,40 +1,62 @@
+import functools
 from functools import cached_property
 from typing import Any
 from pathlib import Path
 
 import uvicorn
-from blacksheep import Application, Request, Response, json, text, html
+from blacksheep import Application, Request, Response, redirect, text, html
 
 from .config import ServerConfig
 from ..filesystem import FilesystemBrowser
+from ..user import AuthenticationManager
 
 
 class FileBrowserServer(Application):
     def __init__(
-        self, config: ServerConfig, filesystem_browser: FilesystemBrowser, **kwargs: Any
+            self,
+            config: ServerConfig,
+            filesystem_browser: FilesystemBrowser,
+            authentication_manager: AuthenticationManager,
+            **kwargs: Any
     ):
         super().__init__(**kwargs)
         self.config = config
         self.filesystem_browser = filesystem_browser
+        self.authentication_manager = authentication_manager
         self._register_routes()
         self._register_error_handlers()
 
 
-    @cached_property
-    def template(self) -> str:
-        return (Path(__file__).parent / "index.html").read_text()
+    @functools.cache
+    def template(self, file_name: str | None = None) -> str:
+        file_name = file_name or "index.html"
+        return (Path(__file__).parent / file_name).read_text()
 
 
     def _register_routes(self):
         # Index
         @self.router.get("/")
         async def list_root() -> Response:
-            index_html_path = Path(__file__).parent / "index.html"
-            return html(self.template)
+            """Redirects to login if needed, otherwise serves page template."""
+            if self.authentication_manager.needs_login():
+                return redirect("/login")
+            else:
+                return html(self.template("index.html"))
 
-        # File listing
+
+        @self.router.get("/login")
+        async def login_page(request: Request) -> Response:
+            """Serves login page."""
+
+
+        @self.router.post("/login")
+        async def login_submit(request: Request) -> Response:
+            """Validates login credentials, if successful redirects to """
+
+
         @self.router.get("/files/{path:path}")
         async def list_path(path: str) -> Response:
+            """Lists info for all entries under a path."""
             entries = self.filesystem_browser.list_directory(path)
             return json({
                 entry.path.name: entry.model_dump(mode="json")

@@ -120,6 +120,12 @@ class ConfigSection(BaseModel):
                 value._name = name
         return self
 
+
+    def __len__(self):
+        """A section's length is the number of entries it has."""
+        return len([name for name in self])
+
+
     def __getitem__(self, name: str) -> Any:
         """Dict-style access by NAME, or by a dotted PATH that navigates.
 

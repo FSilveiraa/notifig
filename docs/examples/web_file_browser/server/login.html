@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login — Web File Browser</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        main {
+            width: 100%;
+            max-width: 420px;
+        }
+        #error-banner {
+            display: none;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+            border-radius: var(--pico-border-radius);
+            background-color: var(--pico-del-color);
+            color: #fff;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <article>
+            <header>
+                <h3 style="margin-bottom: 0.2rem;">🔒 Web File Browser</h3>
+                <small style="color: var(--pico-muted-color);">Sign in to continue</small>
+            </header>
+
+            <div id="error-banner" role="alert"></div>
+
+            <form id="login-form">
+                <label for="username">
+                    Username
+                    <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+                </label>
+
+                <label for="password">
+                    Password
+                    <input type="password" id="password" name="password" autocomplete="current-password" required>
+                </label>
+
+                <button type="submit" id="submit-btn">Sign in</button>
+            </form>
+        </article>
+    </main>
+
+    <script>
+        const form = document.getElementById("login-form");
+        const errorBanner = document.getElementById("error-banner");
+        const submitBtn = document.getElementById("submit-btn");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            errorBanner.style.display = "none";
+            submitBtn.setAttribute("aria-busy", "true");
+
+            const username = document.getElementById("username").value;
+            const password = document.getElementById("password").value;
+
+            try {
+                const response = await fetch("/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password }),
+                });
+
+                if (response.ok) {
+                    window.location.href = "/";
+                } else {
+                    const message = await response.text();
+                    errorBanner.textContent = message || "Invalid username or password.";
+                    errorBanner.style.display = "block";
+                }
+            } catch (err) {
+                errorBanner.textContent = "Could not reach server.";
+                errorBanner.style.display = "block";
+            } finally {
+                submitBtn.removeAttribute("aria-busy");
+            }
+        });
+    </script>
+</body>
+</html>
