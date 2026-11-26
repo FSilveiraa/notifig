@@ -7,6 +7,7 @@ class FilesystemConfig(ConfigSection):
     root: AbsolutePath = Field(
         description="Where to start listing the filesystem.",
         default=Path.home(),
+        frozen=True,  # The filesystem root is immutable
     )
 
     ignore: list[PathPattern] = Field(

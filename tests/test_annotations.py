@@ -312,6 +312,10 @@ def test_paths_write_back_as_strings():
     resolved = adapter.validate_python("/tmp/x")
     assert adapter.dump_python(resolved, mode="json") == "/tmp/x"
 
+    pattern_adapter = TypeAdapter(PathPattern)
+    pattern = pattern_adapter.validate_python("*.py")
+    assert pattern_adapter.dump_python(pattern, mode="json") == "*.py"
+
 
 def test_choice_and_delimited_produce_string_json_schemas():
     class SchemaHolder(BaseModel):

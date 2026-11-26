@@ -31,4 +31,5 @@ def _resolve_pattern(value) -> pathlib.Path:
 PathPattern = Annotated[
     pathlib.Path,
     BeforeValidator(_resolve_pattern),
+    PlainSerializer(str, return_type=str, when_used="json"),
 ]
