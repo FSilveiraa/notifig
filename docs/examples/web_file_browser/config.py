@@ -1,6 +1,5 @@
-from pydantic import Field
-
 from notifig import Config
+from pydantic import Field
 
 from .filesystem import FilesystemConfig
 from .server import ServerConfig

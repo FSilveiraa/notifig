@@ -1,5 +1,3 @@
-import asyncio
-
 from .config import WebFileBrowserConfig
 from .filesystem import FilesystemBrowser
 from .server import FileBrowserServer

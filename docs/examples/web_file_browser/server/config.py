@@ -1,7 +1,7 @@
 from typing import Annotated
-from pydantic import IPvAnyAddress, Field, BeforeValidator
-from notifig import ConfigSection
 
+from notifig import ConfigSection
+from pydantic import BeforeValidator, Field, IPvAnyAddress
 
 IpAddress = Annotated[
     IPvAnyAddress,

@@ -10,11 +10,17 @@ The `justfile` is the single source of truth: CI runs `just ci` and nothing else
 
 ```bash
 pip install -e .[dev]      # pytest, pytest-cov, ruff, mypy
-just format                # ruff format notifig/ tests/
-just check                 # ruff check + mypy notifig/ (both always run)
+just check                 # ruff check + mypy (both always run)
 just test [pytest args]    # pytest with coverage, e.g. `just test tests/test_save.py -k patch`
-just ci                    # format --check, check, test: run this before finishing
+just ci                    # check, then test: run this before finishing
 ```
+
+**Do not run `just format` or `ruff format`.** The codebase deliberately uses
+two blank lines between most methods, and the formatter collapses them to one;
+there is no ruff setting to keep them. Format by hand and match the surrounding
+code. `ruff check --fix` is fine, with one caveat: the isort rule (I001) also
+owns the blank lines right after the import block, one before an assignment and
+two before a `def` or `class`. That matches the existing code.
 
 Change a recipe instead of editing `.github/workflows/ci.yml` when you want CI
 to run something different.

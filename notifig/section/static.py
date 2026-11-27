@@ -123,7 +123,7 @@ class ConfigSection(BaseModel):
 
     def __len__(self):
         """A section's length is the number of entries it has."""
-        return len([name for name in self])
+        return sum(1 for _ in self)
 
 
     def __getitem__(self, name: str) -> Any:

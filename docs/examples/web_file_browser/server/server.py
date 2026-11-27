@@ -1,7 +1,7 @@
-from typing import Any, Callable, Awaitable
 import functools
-from functools import cached_property
+from collections.abc import Awaitable, Callable
 from pathlib import Path
+from typing import Any
 
 import uvicorn
 from blacksheep import (
@@ -15,11 +15,18 @@ from blacksheep import (
     status_code,
     text,
 )
-from blacksheep.exceptions import Unauthorized
 
-from .config import ServerConfig
 from ..filesystem import FilesystemBrowser
 from ..user import AuthenticationManager, NoSuchUser, WrongPassword
+from .config import ServerConfig
+
+
+TEMPLATES_DIR = Path(__file__).parent.parent / "templates"
+
+@functools.cache
+def read_template(file_name: str) -> str:
+    """Reads template contents. Each file is cached for the process."""
+    return (TEMPLATES_DIR / file_name).read_text()
 
 
 class FileBrowserServer(Application):
@@ -40,23 +47,17 @@ class FileBrowserServer(Application):
         self._register_error_handlers()
 
 
-    @functools.cache
-    def template(self, file_name: str | None = None) -> str:
-        file_name = file_name or "index.html"
-        return (Path(__file__).parent / "../templates" / file_name).read_text()
-
-
     def _register_routes(self):
         @self.router.get("/")
         async def index() -> Response:
             """Main page."""
-            return html(self.template("index.html"))
+            return html(read_template("index.html"))
 
 
         @self.router.get("/login")
         async def login_page(request: Request) -> Response:
             """Login page."""
-            return html(self.template("login.html"))
+            return html(read_template("login.html"))
 
 
         @self.router.post("/login")

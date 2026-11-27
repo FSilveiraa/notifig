@@ -1,6 +1,5 @@
-from pydantic import Field, SecretStr
-
 from notifig import ConfigSection, DynamicSection
+from pydantic import Field, SecretStr
 
 
 class UserAuth(ConfigSection):

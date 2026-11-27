@@ -1,6 +1,7 @@
 from pathlib import Path
-from pydantic import Field
+
 from notifig import AbsolutePath, ConfigSection, PathPattern
+from pydantic import Field
 
 
 class FilesystemConfig(ConfigSection):

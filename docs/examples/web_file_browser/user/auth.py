@@ -1,6 +1,6 @@
 import secrets
 
-from .config import UsersConfig, UserAuth
+from .config import UserAuth, UsersConfig
 
 
 class NoSuchUser(ValueError):
@@ -35,7 +35,7 @@ class AuthenticationManager:
         try:
             user = self.config[username]
         except KeyError:
-            raise NoSuchUser(username)
+            raise NoSuchUser(username) from None
         else:
             if user.password.get_secret_value() != password:
                 raise WrongPassword(username)
