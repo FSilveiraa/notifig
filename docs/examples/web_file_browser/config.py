@@ -14,7 +14,7 @@ class WebFileBrowserConfig(Config):
     )
 
     filesystem: FilesystemConfig = Field(
-        description="How to watch the filesystem",
+        description="How to read the filesystem",
         default_factory=FilesystemConfig,
     )
 

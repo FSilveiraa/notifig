@@ -99,5 +99,5 @@ class FilesystemBrowser:
         return PathInfo(
             path=path,
             is_dir=path.is_dir(),
-            size=path.stat().st_size,
+            size=ByteSize(path.stat().st_size),
         )
