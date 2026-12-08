@@ -191,7 +191,7 @@ class ConfigFileSource(PydanticBaseSettingsSource):
     """A pydantic-settings source for the files named by `--config FILE` (repeatable).
     They are read and merged in the order given -- a later file wins, except that
     lists are appended when the config sets `merge_lists_in_files` (deduped if it
-    also sets `merge_lists_unique`, see `load_and_merge_configs`) -- and the
+    also sets `merge_lists_in_files_unique`, see `load_and_merge_configs`) -- and the
     resolved paths are stored in the `config_files` field."""
 
     config: ConfigDict
@@ -232,7 +232,7 @@ class ConfigFileSource(PydanticBaseSettingsSource):
         data = load_and_merge_configs(
             read,
             merge_lists=bool(self.config.get("merge_lists_in_files", False)),
-            merge_lists_unique=bool(self.config.get("merge_lists_unique", False)),
+            merge_lists_unique=bool(self.config.get("merge_lists_in_files_unique", False)),
         )
         data[self._field_name] = read
         return data

@@ -23,7 +23,7 @@ from .annotation import (
     Path,
     PathPattern,
 )
-from .config import Config
+from .config import Config, ConfigFiles
 from .exceptions import (
     AsyncObserversNotCalled,
     CantDeleteRetypeDeclaredField,
@@ -41,10 +41,13 @@ from .utils import nested_include, unwrap_optional
 from .write.notification import ConfigChange, Created, Deleted, Updated
 
 __all__ = [
+    # Core
     "Config",
     "ConfigDict",
     "ConfigSection",
     "DynamicSection",
+    # Annotations
+    "ConfigFiles",
     "Choice",
     "CLIFlags",
     "Delimited",
@@ -52,6 +55,7 @@ __all__ = [
     "Path",
     "AbsolutePath",
     "PathPattern",
+    # Exceptions
     "PathNotFound",
     "NotASection",
     "InvalidEntryName",
@@ -59,12 +63,14 @@ __all__ = [
     "CantDeleteRetypeDeclaredField",
     "OverlappingChangePaths",
     "AsyncObserversNotCalled",
-    "FILE_EXTENSIONS",
     "UnknownFormat",
-    "nested_include",
-    "unwrap_optional",
+    # Notifications
     "ConfigChange",
     "Updated",
     "Deleted",
     "Created",
+    # Helpers
+    "FILE_EXTENSIONS",
+    "nested_include",
+    "unwrap_optional",
 ]

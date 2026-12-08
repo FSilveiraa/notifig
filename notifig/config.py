@@ -5,16 +5,27 @@ from pydantic import Field
 from pydantic_settings import (
     BaseSettings,
     CliSettingsSource,
-    NoDecode,
     PydanticBaseSettingsSource,
 )
 
-from .annotation import AbsolutePath, Delimited
+from .annotation import AbsolutePath
 from .meta import ConfigDict
 from .section.static import ConfigSection
 from .sources import ConfigFileSource, DotEnvSourceIgnoringUnrelatedKeys, save_config
 from .utils import nested_include
 from .write.notification import ConfigChange, Deleted
+
+
+# Annotation for a list of absolute paths for config files
+ConfigFiles = Annotated[
+    list[AbsolutePath],
+    Field(
+        # Do not export when serializing the model instance
+        exclude=True,
+        # Validate default values
+        validate_default=True,
+    )
+]
 
 
 class Config(BaseSettings, ConfigSection):
@@ -25,12 +36,16 @@ class Config(BaseSettings, ConfigSection):
         cli_implicit_flags=True,
         cli_enforce_required=False,
         cli_parse_args=True,
-        default_config_files=[],
         # NOTE: `.env` is picked up by default, pass `env_file=None` to disable.
         # Reasoning: A `.env` is the one file expected to be picked up by default
         #  on any system.
         env_file=".env",
+        # Don't raise an exception if a .env contains an unrelated entry
         dotenv_ignore_unrelated=False,
+        # If multiple files define the same list field, override them instead of merging
+        merge_lists_in_files=False,
+        # If merging file lists, do not ignore duplicate entries
+        merge_lists_in_files_unique=False,
     )
 
     # Whether to auto-save the config on every change
@@ -39,18 +54,29 @@ class Config(BaseSettings, ConfigSection):
         description="Automatically save config to the latest file",
     )
 
-    # Config file paths read, sorted lowest -> highest priority.
-    # Add flags and defaults for this field using:
-    #  ```python
-    #  ConfigDict(
-    #       cli_shortcuts={"config_files":["c", "config"]},
-    #       default_config_files=["~/config.json"]
-    #  )
-    #  ```
-    # NOTE: Remove NoDecode once pydantic-settings PR lands
-    config_files: Annotated[list[AbsolutePath], NoDecode, Delimited()] = Field(
-        default_factory=list, exclude=True
-    )
+    config_files: ConfigFiles = []
+    """
+    The config file paths that were read to create this config,
+     sorted lowest -> highest priority, empty by default.
+    Registers user intent, might contain non-existent paths.
+    The actual sources are in `self._origin`.
+    Usage: 
+    ```python
+    from typing import Annotated
+    from notifig import Config, ConfigFiles
+
+    class AppConfig(Config):
+        config_files: Annotated[
+            ConfigFiles,
+            # Add CLI shortcuts
+            CLIFlags("c", "config"),
+        ] = [
+            "./.config.json",
+            "./config.yaml",
+        ]
+    ```
+    """
+
 
     @override
     def model_post_init(self, context: Any) -> None:
