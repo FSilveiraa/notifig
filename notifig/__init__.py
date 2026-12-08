@@ -40,6 +40,7 @@ from .sources import FILE_EXTENSIONS, UnknownFormat
 from .utils import nested_include, unwrap_optional
 from .write.notification import ConfigChange, Created, Deleted, Updated
 
+
 __all__ = [
     # Core
     "Config",

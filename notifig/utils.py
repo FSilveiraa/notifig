@@ -10,6 +10,7 @@ from typing import Any, Union
 from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
+
 UNION_ORIGINS = (typing.Union, types.UnionType)
 
 CONTAINER_TYPES = (list, set, frozenset, tuple, dict)

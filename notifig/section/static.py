@@ -28,6 +28,7 @@ from ..utils import matches_prefix, split_parent_path_and_leaf
 from ..write.notification import ConfigChange, Created, Deleted, Updated
 from ..write.request import Assign, ChangeRequest, Delete, RemoveType, SetType
 
+
 # Model configs used by pydantic to inform model validation.
 # Forces model re-validation on re-assignment and allows arbitrary types.
 _MUTABLE = ConfigDict(

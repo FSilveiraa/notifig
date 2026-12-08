@@ -7,6 +7,7 @@ from pydantic import BeforeValidator, PlainSerializer
 
 from notifig.utils import absolute_path
 
+
 Path = Annotated[
     pathlib.Path,
     BeforeValidator(lambda value: pathlib.Path(value)),

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from notifig.exceptions import FlagIsReserved
 
+
 # Flags that can't be reserved because they're owned by some library
 RESERVED_FLAGS = frozenset(
     {

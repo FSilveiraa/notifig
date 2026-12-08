@@ -3,6 +3,7 @@ from typing import Annotated
 from notifig import ConfigSection
 from pydantic import BeforeValidator, Field, IPvAnyAddress
 
+
 IpAddress = Annotated[
     IPvAnyAddress,
     BeforeValidator(lambda host: "127.0.0.1" if host == "localhost" else host),

@@ -60,7 +60,7 @@ class Config(BaseSettings, ConfigSection):
      sorted lowest -> highest priority, empty by default.
     Registers user intent, might contain non-existent paths.
     The actual sources are in `self._origin`.
-    Usage: 
+    Usage:
     ```python
     from typing import Annotated
     from notifig import Config, ConfigFiles

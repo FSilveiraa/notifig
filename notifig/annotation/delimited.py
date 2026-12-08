@@ -19,6 +19,7 @@ from pydantic_core import CoreSchema, core_schema
 from pydantic_core.core_schema import SerializerFunctionWrapHandler
 from pydantic_settings import NoDecode
 
+
 DEFAULT_DELIMITER = ","
 
 

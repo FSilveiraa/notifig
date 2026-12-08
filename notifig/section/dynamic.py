@@ -31,6 +31,7 @@ from .static import (
     _run_async_observers,
 )
 
+
 # Like _MUTABLE, but the section accepts keys it does not declare. A dynamic
 #  section keeps its entries there, so they can't be rejected as unknown.
 _MUTABLE_ALLOW = _MUTABLE | ConfigDict(

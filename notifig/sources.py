@@ -19,6 +19,7 @@ from pydantic_settings import (
 from .meta import ConfigDict
 from .utils import absolute_path
 
+
 FILE_EXTENSIONS: tuple[str, ...] = ("json", "yaml", "yml", "toml", "ini")
 
 # Re-exports the error anyconfig raises under our own name.
@@ -217,7 +218,7 @@ class ConfigFileSource(PydanticBaseSettingsSource):
         # Non-default paths (code, CLI flags, env vars) are required to exist
         required = found_paths is not None
         if found_paths is None:
-            found_paths = self.config["default_config_files"]
+            found_paths = field.get_default(call_default_factory=True)
 
         # Parsed by the field's own type: "a,b" from env or CLI, paths from code
         paths = TypeAdapter(field.rebuild_annotation()).validate_python(found_paths)
