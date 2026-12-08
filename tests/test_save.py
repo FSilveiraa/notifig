@@ -13,8 +13,8 @@ import os
 import pytest
 import yaml
 
-from notifig import UnknownFormat
-from notifig.sources import save_config
+from notifig.saving import save_config
+from notifig.sources.file import UnknownFormat
 from notifig.utils import nested_include
 
 from .conftest import TestConfig, make_settings, write_files

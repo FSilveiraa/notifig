@@ -36,7 +36,7 @@ from .exceptions import (
 from .meta import ConfigDict
 from .section.dynamic import DynamicSection
 from .section.static import ConfigSection
-from .sources import FILE_EXTENSIONS, UnknownFormat
+from .sources.file import FILE_EXTENSIONS, UnknownFormat
 from .utils import nested_include, unwrap_optional
 from .write.notification import ConfigChange, Created, Deleted, Updated
 

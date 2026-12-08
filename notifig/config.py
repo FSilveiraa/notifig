@@ -10,8 +10,10 @@ from pydantic_settings import (
 
 from .annotation import AbsolutePath
 from .meta import ConfigDict
+from .saving import save_config
 from .section.static import ConfigSection
-from .sources import ConfigFileSource, DotEnvSourceIgnoringUnrelatedKeys, save_config
+from .sources.dotenv import DotEnvSourceIgnoringUnrelatedKeys
+from .sources.file import ConfigFileSource
 from .utils import nested_include
 from .write.notification import ConfigChange, Deleted
 

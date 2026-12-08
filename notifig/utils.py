@@ -116,3 +116,40 @@ def matches_prefix(path: str, prefix: str) -> bool:
     an unrelated top-level field.
     """
     return path == prefix or path.startswith(f"{prefix}.")
+
+
+def _merge_lists(low: list, high: list, *, unique: bool) -> list:
+    """Takes two lists, merges their elements, optionally filtering out duplicates."""
+    items = [*low, *high]
+    if not unique:
+        return items
+    # Equality, not hashing: a config list may hold dicts or lists. These lists are
+    # config-sized, so the quadratic scan costs nothing worth optimising for.
+    deduped: list = []
+    for item in items:
+        if item not in deduped:
+            deduped.append(item)
+    return deduped
+
+
+def merge_configs(
+    low: Any, high: Any, *, merge_lists: bool, merge_lists_unique: bool = False
+) -> Any:
+    """Takes two serialized objects sorted by priority, returns their merged result."""
+    if isinstance(low, dict) and isinstance(high, dict):
+        merged = dict(low)
+        for key, value in high.items():
+            merged[key] = (
+                merge_configs(
+                    low=low[key],
+                    high=value,
+                    merge_lists=merge_lists,
+                    merge_lists_unique=merge_lists_unique,
+                )
+                if key in low
+                else value
+            )
+        return merged
+    if merge_lists and isinstance(low, list) and isinstance(high, list):
+        return _merge_lists(low, high, unique=merge_lists_unique)
+    return high
