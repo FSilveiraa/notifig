@@ -2,8 +2,8 @@
 
 Precedence is high -> low: constructor kwargs, CLI, env, config files (see
 `Config.settings_customise_sources`). `config_files` named by code, CLI or env
-must exist; `default_config_files` are optional by design, so a missing one is
-skipped rather than fatal.
+must exist; the field's declared default files are optional by design, so a
+missing one is skipped rather than fatal.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 from pydantic import Field
 
-from notifig import Config, ConfigDict, ConfigSection
+from notifig import Config, ConfigDict, ConfigFiles, ConfigSection
 
 from .conftest import TestConfig, set_argv, write_files
 
@@ -128,8 +128,13 @@ def test_a_merged_list_keeps_repeats_unless_asked_for_unique(tmp_path):
         },
     )
 
+    # Both options are set explicitly, never left to their defaults, so a key the
+    #  source doesn't read (a typo, a half-done rename) fails here instead of
+    #  silently falling back to the default.
     class Repeated(TestConfig):
-        model_config = ConfigDict(merge_lists_in_files=True)
+        model_config = ConfigDict(
+            merge_lists_in_files=True, merge_lists_in_files_unique=False
+        )
         tags: list[str] = []
 
     assert Repeated(config_files=[low, high]).tags == [
@@ -139,7 +144,9 @@ def test_a_merged_list_keeps_repeats_unless_asked_for_unique(tmp_path):
     ]
 
     class Unique(TestConfig):
-        model_config = ConfigDict(merge_lists_in_files=True, merge_lists_unique=True)
+        model_config = ConfigDict(
+            merge_lists_in_files=True, merge_lists_in_files_unique=True
+        )
         tags: list[str] = []
 
     assert Unique(config_files=[low, high]).tags == ["shared", "extra"]
@@ -198,9 +205,7 @@ def test_an_explicitly_missing_config_file_raises(tmp_path):
 
 def test_a_missing_default_config_file_is_simply_skipped(tmp_path):
     class Defaulted(TestConfig):
-        model_config = ConfigDict(
-            default_config_files=[str(tmp_path / "absent.yaml")],
-        )
+        config_files: ConfigFiles = [tmp_path / "absent.yaml"]
         api_url: str = "default"
 
     assert Defaulted().api_url == "default"
@@ -213,7 +218,7 @@ def test_default_files_are_overridden_by_a_named_one(tmp_path):
     (named_path,) = write_files(tmp_path, **{"named.yaml": "api_url: from-named\n"})
 
     class Defaulted(TestConfig):
-        model_config = ConfigDict(default_config_files=[default_path])
+        config_files: ConfigFiles = [default_path]
         api_url: str = "default"
 
     assert Defaulted().api_url == "from-default"

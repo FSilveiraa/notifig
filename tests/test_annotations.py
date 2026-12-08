@@ -27,6 +27,7 @@ from notifig import (
 
 from .conftest import TestConfig
 
+
 # --- CLIFlags -----------------------------------------------------------------
 
 

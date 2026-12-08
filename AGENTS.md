@@ -31,7 +31,7 @@ to run something different.
 notifig/
   __init__.py          public API; everything users import is re-exported in __all__
   config.py            Config: the root (BaseSettings + ConfigSection), sources stack, save, auto-save
-  meta.py              ConfigDict: SettingsConfigDict + default_config_files, merge_lists_* options
+  meta.py              ConfigDict: SettingsConfigDict + merge_lists_in_files*, dotenv_ignore_unrelated
   changes.py           ConfigChange events: Created / Updated / Deleted (frozen dataclasses)
   exceptions.py        PathNotFound, NotASection, EntryRequiresData, AsyncObserversNotCalled, FlagIsReserved
   sources.py           File loading/merging (anyconfig), atomic save_config, ConfigFileSource
@@ -78,9 +78,14 @@ tests/
   `force_preserve_extra` rebuilds `T` as `T_Preserving` with `extra="allow"`, and has to
   do it in `__init_subclass__`, while pydantic is still building the class.
 - **Sources.** Precedence, highest first: init kwargs, CLI, env, `.env`, config files
-  (`ConfigFileSource`). Files given explicitly must exist, while `default_config_files`
-  are read only if present. When several files are read, later ones win and dicts merge
-  key by key. Lists are replaced unless `merge_lists_in_files` is set.
+  (`ConfigFileSource`). Everything about config files is declared on the
+  `config_files` field (`ConfigFiles` annotation): its default is the default file
+  list, and CLI flags go on the declaration. Files given explicitly (init, CLI, env)
+  must exist, while the declared defaults are read only if present. When several
+  files are read, later ones win and dicts merge key by key. Lists are replaced
+  unless `merge_lists_in_files` is set. `ConfigDict` options get their defaults in
+  `Config.model_config` (a TypedDict can't hold defaults); read them without a
+  `.get()` fallback.
 - **CLI flags.** These come from `CLIFlags` metadata on the fields themselves plus
   `model_config["cli_shortcuts"]`, are converted to kebab-case, and must be unique across
   the whole tree. `-h`/`--help` are reserved.
@@ -113,9 +118,9 @@ tests/
   inside `Delimited()`). JSON-mode serializers use `when_used="json"`.
 - Error messages say what happened and what to do instead. Each exception class
   builds its own message.
-- `Delimited` currently yields `NoDecode` itself, and `Config.config_files` still lists
-  `NoDecode` explicitly. Both are workarounds that are waiting on a pydantic-settings fix
-  (see the NOTEs in the code). Keep them until that fix lands.
+- `Delimited` currently yields `NoDecode` itself, and a field annotated with
+  `Delimited()` still has to list `NoDecode` explicitly. Both are workarounds that are
+  waiting on a pydantic-settings fix (PR #1102). Keep them until that fix lands.
 - Public API changes: export from `notifig/__init__.py` and add to `__all__`.
 - Don't bump `version` in `pyproject.toml`: the maintainer decides version bumps.
 

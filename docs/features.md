@@ -36,8 +36,20 @@ You can manually save your config by calling `config.save()`:
 
 `def save(self, path: str | PathLike | None = None, *, full: bool = False) -> None`
 
-A `Config` keeps track of which files were used to create it, from its
-`ConfigDict.default_config_files` and `--config FILE` args.
+A `Config` keeps track of which files were used to create it: the ones passed
+through code, CLI or env, otherwise the defaults declared on its `config_files`
+field. To declare defaults and CLI flags, redeclare the field with the exported
+`ConfigFiles` annotation:
+
+```python
+from typing import Annotated
+from notifig import CLIFlags, Config, ConfigFiles
+
+class AppConfig(Config):
+    config_files: Annotated[ConfigFiles, CLIFlags("c", "config")] = ["~/.app.yaml"]
+```
+
+Files passed explicitly must exist, while declared defaults are read only if present.
 When saving, the config will use the passed path if it's provided, otherwise it will save into
 the highest-priority (last) file of this list.
 
