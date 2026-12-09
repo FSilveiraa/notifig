@@ -3,6 +3,7 @@ from __future__ import annotations
 import types
 import typing
 from collections.abc import Iterable
+from copy import deepcopy
 from pathlib import Path
 from types import UnionType
 from typing import Any, Union
@@ -132,15 +133,15 @@ def _merge_lists(low: list, high: list, *, unique: bool) -> list:
     return deduped
 
 
-def merge_configs(
-    low: Any, high: Any, *, merge_lists: bool, merge_lists_unique: bool = False
+def _merge_configs(
+        low: Any, high: Any, *, merge_lists: bool, merge_lists_unique: bool = False
 ) -> Any:
-    """Takes two serialized objects sorted by priority, returns their merged result."""
     if isinstance(low, dict) and isinstance(high, dict):
         merged = dict(low)
         for key, value in high.items():
+            # Merge if the field exists in both, otherwise take the value from high
             merged[key] = (
-                merge_configs(
+                _merge_configs(
                     low=low[key],
                     high=value,
                     merge_lists=merge_lists,
@@ -153,3 +154,21 @@ def merge_configs(
     if merge_lists and isinstance(low, list) and isinstance(high, list):
         return _merge_lists(low, high, unique=merge_lists_unique)
     return high
+
+
+def merge_configs(
+        low: Any, high: Any, *, merge_lists: bool, merge_lists_unique: bool = False
+) -> Any:
+    """
+    Takes two serialized objects sorted by priority, returns a new instance
+     with their merged result.
+    """
+    return _merge_configs(
+        low=deepcopy(low),
+        high=deepcopy(high),
+        merge_lists=merge_lists,
+        merge_lists_unique=merge_lists_unique,
+    )
+
+
+

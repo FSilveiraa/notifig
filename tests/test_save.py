@@ -14,7 +14,7 @@ import pytest
 import yaml
 
 from notifig.saving import save_config
-from notifig.sources.file import UnknownFormat
+from notifig.sources.file import UnknownFileFormat
 from notifig.utils import nested_include
 
 from .conftest import TestConfig, make_settings, write_files
@@ -70,7 +70,7 @@ def test_what_save_wrote_reads_back(tmp_path):
 
 
 def test_save_refuses_an_extension_no_writer_knows(tmp_path):
-    with pytest.raises(UnknownFormat):
+    with pytest.raises(UnknownFileFormat):
         Settings().save(tmp_path / "out.unknown")
 
 

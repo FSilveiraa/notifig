@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
-from os import PathLike
 from typing import Any
+from pathlib import Path
 
 import anyconfig
 from pydantic import TypeAdapter
@@ -16,7 +15,7 @@ FILE_EXTENSIONS: tuple[str, ...] = ("json", "yaml", "yml", "toml", "ini")
 
 
 # Re-export the error anyconfig raises under our own name.
-UnknownFormat = anyconfig.UnknownFileTypeError
+UnknownFileFormat = anyconfig.UnknownFileTypeError
 
 
 class ConfigFileSource(PydanticBaseSettingsSource):
@@ -28,6 +27,9 @@ class ConfigFileSource(PydanticBaseSettingsSource):
 
     config: ConfigDict
 
+    # Each parsed file, sorted lowest -> highest priority
+    documents: dict[Path, dict[str, Any]]
+
     def __init__(
         self,
         settings_cls: type[BaseSettings],
@@ -35,6 +37,7 @@ class ConfigFileSource(PydanticBaseSettingsSource):
     ):
         super().__init__(settings_cls)
         self._field_name = field_name
+        self.documents = {}
 
     # pydantic-settings base-class override
     def get_field_value(self, field, field_name):
@@ -60,40 +63,25 @@ class ConfigFileSource(PydanticBaseSettingsSource):
                 f"Config file(s) not found: {', '.join(map(str, missing))}"
             )
 
-        read = [path for path in paths if path.is_file()]
-        data = _load_and_merge_configs(
-            read,
-            merge_lists=bool(self.config.get("merge_lists_in_files", False)),
-            merge_lists_unique=bool(self.config.get("merge_lists_in_files_unique", False)),
-        )
-        data[self._field_name] = read
-        return data
+        read_paths = [path for path in paths if path.is_file()]
+        # Load files from the filesystem into the document store
+        self.documents = {}
+        for path in read_paths:
+            document = anyconfig.load(path)
+            if not isinstance(document, dict):
+                raise ValueError(f"{path} is not a dict")
+            self.documents[path] = document
 
-
-def _load_and_merge_configs(
-    paths_low_to_high: Sequence[str | PathLike],
-    *,
-    merge_lists: bool = False,
-    merge_lists_unique: bool = False,
-) -> dict:
-    """Merge multiple config files with higher precedence winning.
-
-    A later file wins for a scalar, and for a dict it merges key by key, so the
-    earlier file's other keys survive.
-
-    A list is replaced by the later file's value, unless `merge_lists` is set, in
-    which case the files' items are appended; `unique` then drops repeats, keeping
-    the first sighting.
-    """
-    merged: dict = {}
-    for path in paths_low_to_high:
-        data = anyconfig.load(absolute_path(path))
-        if isinstance(data, dict):
+        # Merge loaded files by priority into one final config
+        merged: dict[str, Any] = {}
+        for document in self.documents.values():
             merged = merge_configs(
-                low=merged,  # The data parsed so far
-                high=data,  # The new data source to merge
-                merge_lists=merge_lists,  # Whether to merge lists
-                # Whether to exclude duplicate values when merging lists
-                merge_lists_unique=merge_lists_unique,
+                low=merged,
+                high=document,
+                merge_lists=self.config["merge_lists_in_files"],
+                merge_lists_unique=self.config["merge_lists_in_files_unique"],
             )
-    return merged
+
+        # TODO: remove once `_origin` holds read files
+        merged[self._field_name] = read_paths
+        return merged
