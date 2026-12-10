@@ -1,5 +1,7 @@
+from dataclasses import dataclass, field
 from os import PathLike
-from typing import Annotated, Any, override
+from pathlib import Path
+from typing import Any, override
 
 from pydantic import Field
 from pydantic_settings import (
@@ -8,7 +10,7 @@ from pydantic_settings import (
     PydanticBaseSettingsSource,
 )
 
-from .annotation import AbsolutePath
+from .annotation import ConfigFiles
 from .meta import ConfigDict
 from .saving import save_config
 from .section.static import ConfigSection
@@ -18,16 +20,18 @@ from .utils import nested_include
 from .write.notification import ConfigChange, Deleted
 
 
-# Annotation for a list of absolute paths for config files
-ConfigFiles = Annotated[
-    list[AbsolutePath],
-    Field(
-        # Do not export when serializing the model instance
-        exclude=True,
-        # Validate default values
-        validate_default=True,
-    )
-]
+@dataclass
+class ConfigOrigin:
+    """
+    The raw parsed input from each source.
+    The order of attributes is the order of priority, highest first.
+    """
+    init: dict[str, Any] = field(default_factory=dict)
+    cli: dict[str, Any] = field(default_factory=dict)
+    env: dict[str, Any] = field(default_factory=dict)
+    dotenv: dict[Path, Any] = field(default_factory=dict)
+    files: dict[Path, Any] = field(default_factory=dict)
+
 
 
 class Config(BaseSettings, ConfigSection):
@@ -78,6 +82,9 @@ class Config(BaseSettings, ConfigSection):
         ]
     ```
     """
+
+    # The parsed sources used to create this config
+    _origin: ConfigOrigin = PrivateAttr(default_factory=ConfigOrigin)
 
 
     @override
