@@ -3,7 +3,7 @@
 from typing import Annotated
 from pydantic import Field
 
-from .annotation import AbsolutePath
+from .path import AbsolutePath
 
 
 ConfigFiles = Annotated[

@@ -29,9 +29,8 @@ class ConfigOrigin:
     init: dict[str, Any] = field(default_factory=dict)
     cli: dict[str, Any] = field(default_factory=dict)
     env: dict[str, Any] = field(default_factory=dict)
-    dotenv: dict[Path, Any] = field(default_factory=dict)
-    files: dict[Path, Any] = field(default_factory=dict)
-
+    dotenv: dict[Path, dict[str, Any]] = field(default_factory=dict)
+    files: dict[Path, dict[str, Any]] = field(default_factory=dict)
 
 
 class Config(BaseSettings, ConfigSection):

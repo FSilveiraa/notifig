@@ -28,8 +28,10 @@ dependencies = [
     #  say how to react.
     "pydantic>=2.10.6,<3",
     # 2.11 is the oldest version that supports NoDecode on CLI values
-    # NOTE: update floor to 2.16.2 once it releases with GroupedMetadata fixed
-    "pydantic-settings>=2.11.0,<3",
+    # 2.13 has the `_build_sources` parameter on `BaseSettings.__init__` that
+    #  we need to build and preserve sources
+    # NOTE: update floor when pydantic-settings releases the GroupedMetadata fix
+    "pydantic-settings>=2.13.0,<3",
     # File sources (`sources.py`) load and merge through anyconfig. The surface
     #  used is two functions and a merge strategy constant, stable across its
     #  history (the suite passes against 0.14.x as well) - a floor, no ceiling.
