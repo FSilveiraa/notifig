@@ -4,25 +4,25 @@ from notifig import ConfigSection
 from pydantic import BeforeValidator, Field, IPvAnyAddress
 
 
-IpAddress = Annotated[
+# An IP address that can read aliases like "localhost"
+IPAddress = Annotated[
     IPvAnyAddress,
     BeforeValidator(lambda host: "127.0.0.1" if host == "localhost" else host),
 ]
 
 
 class ServerConfig(ConfigSection):
-    listen: IpAddress = Field(
+    host: IPAddress = Field(
         description="The address to bind to.",
         default="localhost",
-        # Defaults aren't validated by default
-        # This converts the default "localhost" into a typed value
+        # Convert the default "localhost" into a typed value
         validate_default=True,
     )
 
     port: int = Field(
         description="The port to listen on.",
         default=8080,
-        # asserts 1 <= port <= 65535
-        ge=1,
+        # asserts 0 <= port <= 65535
+        ge=0,
         le=65535,
     )

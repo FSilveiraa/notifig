@@ -41,13 +41,17 @@ class FileBrowserServer(Application):
         self.config = config
         self.filesystem_browser = filesystem_browser
         self.authentication_manager = authentication_manager
+        # Internal flag to restarting the server after a config change
+        self._should_restart = False
+        self._uvicorn: uvicorn.Server | None = None
 
         self._register_routes()
         self._register_middleware()
         self._register_error_handlers()
+        self._register_config_observers()
 
 
-    def _register_routes(self):
+    def _register_routes(self) -> None:
         @self.router.get("/")
         async def index() -> Response:
             """Main page."""
@@ -97,7 +101,7 @@ class FileBrowserServer(Application):
             await self.filesystem_browser.config.set_and_wait(**data)
 
 
-    def _register_middleware(self):
+    def _register_middleware(self) -> None:
         async def check_auth(
                 request: Request,
                 handler: Callable[[Request], Awaitable[Response]],
@@ -115,7 +119,7 @@ class FileBrowserServer(Application):
         self.middlewares.append(check_auth)
 
 
-    def _register_error_handlers(self):
+    def _register_error_handlers(self) -> None:
         # Return a 404 for a missing path or trying to list a file
         @self.exception_handler(NotADirectoryError)
         @self.exception_handler(FileNotFoundError)
@@ -134,9 +138,50 @@ class FileBrowserServer(Application):
             return text(str(exception), status=403)
 
 
-    def run(self) -> None:
-        uvicorn.run(
-            self,
-            host=str(self.config.listen),
-            port=self.config.port,
+    def _new_uvicorn_server(self) -> uvicorn.Server:
+        return uvicorn.Server(
+            uvicorn.Config(
+                app=self,
+                host=str(self.config.host),
+                port=self.config.port,
+            ),
         )
+
+
+    def _register_config_observers(self) -> None:
+        @self.config.on_change("host", "port")
+        def restart_server(section, changes) -> None:
+            """Restart the server if the host or port changed."""
+            self._should_restart = True
+            self.stop()
+
+
+    @property
+    def real_port(self) -> int | None:
+        """Returns the real bound port when the config sets `port=0`."""
+        return (
+            self._uvicorn.servers[0].sockets[0].getsockname()[1]
+            if self.is_running else None
+        )
+
+
+    async def run(self) -> None:
+        while True:
+            self._should_restart = False
+            self._uvicorn = self._new_uvicorn_server()
+            await self._uvicorn.serve()
+            # When the server stops, confirm if we're expected to restart
+            if not self._should_restart:
+                break
+
+
+    def stop(self) -> None:
+        if self._uvicorn:
+            # this is how uvicorn itself recommends stopping the server
+            self._uvicorn.should_exit = True
+
+
+    @property
+    def is_running(self) -> bool:
+        return self._uvicorn is not None and self._uvicorn.started
+

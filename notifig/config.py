@@ -3,7 +3,7 @@ from os import PathLike
 from pathlib import Path
 from typing import Any, override
 
-from pydantic import Field
+from pydantic import Field, PrivateAttr
 from pydantic_settings import (
     BaseSettings,
     CliSettingsSource,
