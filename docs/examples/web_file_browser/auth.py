@@ -1,6 +1,6 @@
 import secrets
 
-from .config import UserAuth, UsersConfig
+from .config import WebFileBrowserConfig
 
 
 class NoSuchUser(ValueError):
@@ -14,9 +14,9 @@ class WrongPassword(ValueError):
 
 
 class AuthenticationManager:
-    def __init__(self, config: UsersConfig):
+    def __init__(self, config: WebFileBrowserConfig.UsersConfig):
         self.config = config
-        self._sessions: dict[str, tuple[UserAuth, str]] = {}
+        self._sessions: dict[str, tuple[WebFileBrowserConfig.UserAuth, str]] = {}
 
 
     def login(self, username: str, password: str) -> str:
@@ -27,7 +27,7 @@ class AuthenticationManager:
         return token
 
 
-    def _check_credentials(self, username: str, password: str) -> UserAuth:
+    def _check_credentials(self, username: str, password: str) -> WebFileBrowserConfig.UserAuth:
         """
         Returns UserAuth for passed credentials if it belongs to a registered user.
         Otherwise raises appropriate exception.

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ByteSize
 
-from .config import FilesystemConfig
+from .config import WebFileBrowserConfig
 
 
 class PathInfo(BaseModel):
@@ -14,7 +14,7 @@ class PathInfo(BaseModel):
 
 
 class FilesystemBrowser:
-    def __init__(self, config: FilesystemConfig):
+    def __init__(self, config: WebFileBrowserConfig.FilesystemConfig):
         self.config = config
 
 

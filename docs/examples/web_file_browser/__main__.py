@@ -3,7 +3,7 @@ import asyncio
 from .config import WebFileBrowserConfig
 from .filesystem import FilesystemBrowser
 from .server import FileBrowserServer
-from .user import AuthenticationManager
+from .auth import AuthenticationManager
 
 
 def build_server(config: WebFileBrowserConfig) -> FileBrowserServer:

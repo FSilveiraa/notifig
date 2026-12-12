@@ -16,12 +16,13 @@ from blacksheep import (
     text,
 )
 
-from ..filesystem import FilesystemBrowser
-from ..user import AuthenticationManager, NoSuchUser, WrongPassword
-from .config import ServerConfig
+from .filesystem import FilesystemBrowser
+from .auth import AuthenticationManager, NoSuchUser, WrongPassword
+from .config import WebFileBrowserConfig
 
 
-TEMPLATES_DIR = Path(__file__).parent.parent / "templates"
+TEMPLATES_DIR = Path(__file__).parent / "templates"
+
 
 @functools.cache
 def read_template(file_name: str) -> str:
@@ -32,7 +33,7 @@ def read_template(file_name: str) -> str:
 class FileBrowserServer(Application):
     def __init__(
             self,
-            config: ServerConfig,
+            config: WebFileBrowserConfig.ServerConfig,
             filesystem_browser: FilesystemBrowser,
             authentication_manager: AuthenticationManager,
             **kwargs: Any
@@ -161,7 +162,7 @@ class FileBrowserServer(Application):
         """Returns the real bound port when the config sets `port=0`."""
         return (
             self._uvicorn.servers[0].sockets[0].getsockname()[1]
-            if self.is_running else None
+            if self._uvicorn is not None else None
         )
 
 
