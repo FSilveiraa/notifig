@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Settings — Web File Browser</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/app.js"></script>
+</head>
+<body>
+    <main class="container">
+        <div class="layout">
+            <aside class="sidebar">
+                <hgroup class="brand">
+                    <h3>📁 Web File Browser</h3>
+                    <small class="muted">Reactive configuration powered by <code>notifig</code></small>
+                </hgroup>
+
+                <nav class="sidebar-nav">
+                    <ul>
+                        <li><a href="/">📂 Files</a></li>
+                        <li><a href="/settings">⚙️ Settings</a></li>
+                    </ul>
+                </nav>
+
+                <button id="logout-button" class="outline secondary logout">Log out</button>
+            </aside>
+
+            <section>
+                <div id="error-banner" role="alert"></div>
+
+                <article>
+                    <header><strong>🖧 Server</strong></header>
+
+                    <form id="server-form">
+                        <div class="grid">
+                            <label>
+                                Host
+                                <input type="text" id="server-host" class="mono" required>
+                                <small class="muted">The address to bind to. <code>0.0.0.0</code> listens on every interface.</small>
+                            </label>
+                            <label>
+                                Port
+                                <input type="number" id="server-port" class="mono" min="0" max="65535" required>
+                                <small class="muted"><code>0</code> picks any free port.</small>
+                            </label>
+                        </div>
+                        <button type="submit" id="server-submit">Save and restart</button>
+                    </form>
+                    <p id="server-status" class="muted" hidden></p>
+                </article>
+
+                <article>
+                    <header><strong>👥 Users</strong></header>
+                    <p class="muted">With no users, login is disabled and anyone can browse.</p>
+
+                    <div class="overflow-auto">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th class="actions-cell">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-list">
+                                <tr><td colspan="2" class="empty-msg" aria-busy="true">Loading users...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h6>Add a user</h6>
+                    <form id="add-user-form" class="inline-form">
+                        <input type="text" id="new-username" placeholder="Username" autocomplete="off"
+                               pattern="[^.]+" title="Usernames can't contain dots" required>
+                        <input type="password" id="new-password" placeholder="Password" autocomplete="new-password" required>
+                        <button type="submit" class="secondary">Add</button>
+                    </form>
+                </article>
+            </section>
+        </div>
+    </main>
+
+    <dialog id="password-dialog">
+        <article>
+            <header><strong>Change password for <span id="password-dialog-user" class="mono"></span></strong></header>
+            <form id="password-form" method="dialog">
+                <input type="password" id="changed-password" placeholder="New password" autocomplete="new-password" required>
+                <footer>
+                    <button type="button" class="secondary" id="password-cancel">Cancel</button>
+                    <button type="submit">Change password</button>
+                </footer>
+            </form>
+        </article>
+    </dialog>
+
+    <script>
+        // ---- Server ----
+
+        let currentServer = null;
+
+        async function loadServer() {
+            currentServer = await api("GET", "/config/server");
+            document.getElementById("server-host").value = currentServer.host;
+            document.getElementById("server-port").value = currentServer.port;
+        }
+
+        // The address the browser can reach the server on after a restart. A wildcard
+        // host ("listen everywhere") isn't something a browser can open, so keep the
+        // hostname we're already using. A specific host is used as-is (IPv6 in brackets).
+        function reachableUrl({ host, port }) {
+            const wildcard = host === "0.0.0.0" || host === "::";
+            const hostname = wildcard ? window.location.hostname : host.includes(":") ? `[${host}]` : host;
+            return `${window.location.protocol}//${hostname}:${port}`;
+        }
+
+        // Polls `origin` until a server answers there. `no-cors` because a new port is
+        // a different origin: the response can't be read, but it arriving at all means
+        // the server is up.
+        async function waitForServer(origin, timeoutMs = 15000) {
+            const deadline = Date.now() + timeoutMs;
+            while (Date.now() < deadline) {
+                try {
+                    await fetch(`${origin}/static/app.js`, { mode: "no-cors", cache: "no-store" });
+                    return true;
+                } catch {
+                    await new Promise((resolve) => setTimeout(resolve, 300));
+                }
+            }
+            return false;
+        }
+
+        document.getElementById("server-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const patch = {
+                host: document.getElementById("server-host").value.trim(),
+                port: Number(document.getElementById("server-port").value),
+            };
+            const button = document.getElementById("server-submit");
+            const status = document.getElementById("server-status");
+
+            button.setAttribute("aria-busy", "true");
+            // The response carries the address the server restarts on: with port 0 only
+            // the server knows the real port.
+            const updated = await withErrors(() => api("PATCH", "/config/server", patch));
+            button.removeAttribute("aria-busy");
+            if (!updated) {
+                await withErrors(loadServer);
+                return;
+            }
+
+            const unchanged = updated.host === currentServer.host && updated.port === currentServer.port;
+            if (unchanged) return;
+
+            const origin = reachableUrl(updated);
+            status.hidden = false;
+            status.textContent = `Restarting on ${origin}...`;
+            // Give the old server a moment to close before polling: if only the host
+            // changed, the old one could still answer on the same port.
+            await new Promise((resolve) => setTimeout(resolve, 500));
+
+            if (await waitForServer(origin)) {
+                window.location.href = `${origin}/settings`;
+            } else {
+                status.textContent = `The server didn't come back on ${origin}. Check its output.`;
+            }
+        });
+
+        // ---- Users ----
+
+        function userRow(name, isCurrent) {
+            const tr = document.createElement("tr");
+
+            const nameCell = document.createElement("td");
+            nameCell.className = "mono";
+            nameCell.textContent = name;
+            if (isCurrent) {
+                const you = document.createElement("small");
+                you.className = "muted";
+                you.textContent = " (you)";
+                nameCell.appendChild(you);
+            }
+
+            const actions = document.createElement("td");
+            actions.className = "actions-cell";
+
+            const change = document.createElement("button");
+            change.className = "outline small-button";
+            change.textContent = "Change password";
+            change.onclick = () => openPasswordDialog(name, isCurrent);
+
+            const remove = document.createElement("button");
+            remove.className = "outline secondary small-button";
+            remove.textContent = "Remove";
+            // The server refuses this too; disabling it just says so up front
+            remove.disabled = isCurrent;
+            remove.title = isCurrent ? "You can't remove the user you're logged in as" : "Remove user";
+            remove.onclick = () => removeUser(name);
+
+            actions.append(change, remove);
+            tr.append(nameCell, actions);
+            return tr;
+        }
+
+        async function loadUsers() {
+            // { users: [names], current: name of the logged-in user, or null }
+            const { users, current } = await api("GET", "/config/users");
+            const tbody = document.getElementById("user-list");
+            tbody.innerHTML = "";
+
+            if (users.length === 0) {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `<td colspan="2" class="empty-msg">No users. Login is disabled.</td>`;
+                tbody.appendChild(tr);
+                return;
+            }
+            for (const name of [...users].sort()) {
+                tbody.appendChild(userRow(name, name === current));
+            }
+        }
+
+        async function setPassword(name, password, isCurrent) {
+            const done = await withErrors(async () => {
+                await api("PUT", `/config/users/${encodeURIComponent(name)}`, { password });
+                return true;
+            });
+            if (!done) return;
+            if (isCurrent) {
+                // Changing a password ends that user's sessions, including this one
+                window.location.href = "/login";
+                return;
+            }
+            await withErrors(loadUsers);
+        }
+
+        async function removeUser(name) {
+            if (!confirm(`Remove user "${name}"? Their sessions end immediately.`)) return;
+            await withErrors(() => api("DELETE", `/config/users/${encodeURIComponent(name)}`));
+            await withErrors(loadUsers);
+        }
+
+        document.getElementById("add-user-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const nameInput = document.getElementById("new-username");
+            const passwordInput = document.getElementById("new-password");
+            // Adding the first user turns login on. The server logs this browser in as
+            // that user, so the page keeps working.
+            await setPassword(nameInput.value.trim(), passwordInput.value, false);
+            nameInput.value = "";
+            passwordInput.value = "";
+        });
+
+        // ---- Password dialog ----
+
+        const dialog = document.getElementById("password-dialog");
+        let dialogTarget = null;
+
+        function openPasswordDialog(name, isCurrent) {
+            dialogTarget = { name, isCurrent };
+            document.getElementById("password-dialog-user").textContent = name;
+            document.getElementById("changed-password").value = "";
+            dialog.showModal();
+        }
+
+        document.getElementById("password-cancel").addEventListener("click", () => dialog.close());
+
+        document.getElementById("password-form").addEventListener("submit", async () => {
+            // method="dialog" closes the dialog on submit
+            const password = document.getElementById("changed-password").value;
+            await setPassword(dialogTarget.name, password, dialogTarget.isCurrent);
+        });
+
+        withErrors(loadServer);
+        withErrors(loadUsers);
+    </script>
+</body>
+</html>

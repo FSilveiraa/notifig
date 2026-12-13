@@ -5,28 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Web File Browser</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/app.js"></script>
     <style>
-        :root {
-            --pico-font-size: 95%;
-        }
-        body {
-            padding: 1.5rem 0;
-        }
-        .layout {
-            display: grid;
-            grid-template-columns: 300px 1fr;
-            gap: 1.5rem;
-            align-items: start;
-        }
-        @media (max-width: 768px) {
-            .layout {
-                grid-template-columns: 1fr;
-            }
-        }
-        .sidebar article,
-        .content article {
-            margin: 0;
-        }
+        /* Only the file listing uses these */
         .breadcrumbs {
             display: flex;
             flex-wrap: wrap;
@@ -74,106 +56,50 @@
             color: var(--pico-muted-color);
             width: 110px;
         }
-        .pattern-list {
-            list-style: none;
-            padding: 0;
-            margin: 0.5rem 0 1rem 0;
-            display: flex;
-            flex-direction: column;
-            gap: 0.4rem;
-        }
-        .pattern-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0.35rem 0.6rem;
-            background: var(--pico-card-sectioning-background-color);
-            border-radius: var(--pico-border-radius);
-            font-family: var(--pico-font-family-monospace);
-            font-size: 0.85rem;
-        }
-        .pattern-item button {
-            padding: 0.1rem 0.45rem;
-            margin: 0;
-            font-size: 0.8rem;
-            line-height: 1.2;
-            width: auto;
-        }
-        .pattern-add {
-            display: flex;
-            gap: 0.4rem;
-        }
-        .pattern-add input {
-            margin-bottom: 0;
-            font-family: var(--pico-font-family-monospace);
-            font-size: 0.85rem;
-        }
-        .pattern-add button {
-            width: auto;
-            margin-bottom: 0;
-            white-space: nowrap;
-        }
-        .root-path {
-            font-family: var(--pico-font-family-monospace);
-            font-size: 0.82rem;
-            word-break: break-all;
-            padding: 0.45rem 0.6rem;
-            background: var(--pico-card-sectioning-background-color);
-            border-radius: var(--pico-border-radius);
-            color: var(--pico-muted-color);
-            margin-top: 0.25rem;
-            margin-bottom: 1rem;
-        }
-        #error-banner {
-            display: none;
-            padding: 0.75rem 1rem;
-            margin-bottom: 1rem;
-            border-radius: var(--pico-border-radius);
-            background-color: var(--pico-del-color);
-            color: #fff;
-        }
-        .empty-msg {
-            text-align: center;
-            color: var(--pico-muted-color);
-            padding: 1.5rem 0;
-        }
     </style>
 </head>
 <body>
     <main class="container">
-        <header style="margin-bottom: 1.5rem;">
-            <h2 style="margin-bottom: 0.2rem;">📁 Web File Browser</h2>
-            <small style="color: var(--pico-muted-color);">Reactive configuration powered by <code>notifig</code></small>
-        </header>
-
         <div class="layout">
-            <!-- Settings Sidebar -->
             <aside class="sidebar">
+                <hgroup class="brand">
+                    <h3>📁 Web File Browser</h3>
+                    <small class="muted">Reactive configuration powered by <code>notifig</code></small>
+                </hgroup>
+
+                <nav class="sidebar-nav">
+                    <ul>
+                        <li><a href="/">📂 Files</a></li>
+                        <li><a href="/settings">⚙️ Settings</a></li>
+                    </ul>
+                </nav>
+
                 <article>
-                    <header><strong>⚙️ Filesystem Settings</strong></header>
+                    <h6>Filesystem</h6>
 
-                    <label>Root Directory</label>
-                    <div id="config-root" class="root-path">Loading...</div>
+                    <label>Root directory</label>
+                    <div id="config-root" class="value-box">Loading...</div>
 
-                    <label style="margin-bottom: 1rem;">
+                    <label>
                         <input type="checkbox" role="switch" id="config-show-hidden">
                         Show hidden files
                     </label>
 
                     <hr>
 
-                    <label>Ignore Patterns</label>
-                    <ul id="ignore-list" class="pattern-list"></ul>
+                    <label>Ignore patterns</label>
+                    <ul id="ignore-list" class="item-list"></ul>
 
-                    <form id="add-pattern-form" class="pattern-add">
-                        <input type="text" id="new-pattern-input" placeholder="e.g. *.pyc or __pycache__" required>
+                    <form id="add-pattern-form" class="inline-form">
+                        <input type="text" id="new-pattern-input" class="mono" placeholder="*.pyc" required>
                         <button type="submit" class="secondary">Add</button>
                     </form>
                 </article>
+
+                <button id="logout-button" class="outline secondary logout">Log out</button>
             </aside>
 
-            <!-- Directory Listing -->
-            <section class="content">
+            <section>
                 <article>
                     <nav id="breadcrumbs" class="breadcrumbs" aria-label="breadcrumb"></nav>
                     <div id="error-banner" role="alert"></div>
@@ -201,25 +127,6 @@
         let currentPath = "";
         let currentIgnore = [];
 
-        function formatBytes(bytes) {
-            if (bytes === 0) return "0 B";
-            const units = ["B", "KiB", "MiB", "GiB", "TiB"];
-            const i = Math.floor(Math.log(bytes) / Math.log(1024));
-            const value = bytes / Math.pow(1024, i);
-            return `${i === 0 ? value : value.toFixed(1)} ${units[i]}`;
-        }
-
-        function showError(message) {
-            const banner = document.getElementById("error-banner");
-            if (!message) {
-                banner.style.display = "none";
-                banner.textContent = "";
-            } else {
-                banner.textContent = message;
-                banner.style.display = "block";
-            }
-        }
-
         function renderBreadcrumbs(path) {
             const nav = document.getElementById("breadcrumbs");
             nav.innerHTML = "";
@@ -229,8 +136,6 @@
             rootLink.onclick = () => navigateTo("");
             nav.appendChild(rootLink);
 
-            if (!path) return;
-
             const parts = path.split("/").filter(Boolean);
             parts.forEach((part, index) => {
                 const sep = document.createElement("span");
@@ -238,10 +143,9 @@
                 sep.textContent = "/";
                 nav.appendChild(sep);
 
-                const subPath = parts.slice(0, index + 1).join("/");
                 const link = document.createElement("a");
                 link.textContent = part;
-                link.onclick = () => navigateTo(subPath);
+                link.onclick = () => navigateTo(parts.slice(0, index + 1).join("/"));
                 nav.appendChild(link);
             });
         }
@@ -253,8 +157,7 @@
 
             if (patterns.length === 0) {
                 const empty = document.createElement("li");
-                empty.style.color = "var(--pico-muted-color)";
-                empty.style.fontSize = "0.85rem";
+                empty.className = "empty";
                 empty.textContent = "No ignore patterns configured.";
                 list.appendChild(empty);
                 return;
@@ -262,101 +165,93 @@
 
             patterns.forEach((pattern, index) => {
                 const li = document.createElement("li");
-                li.className = "pattern-item";
 
                 const span = document.createElement("span");
                 span.textContent = pattern;
 
-                const removeBtn = document.createElement("button");
-                removeBtn.className = "outline secondary";
-                removeBtn.title = "Remove pattern";
-                removeBtn.textContent = "✕";
-                removeBtn.onclick = () => {
-                    const updated = currentIgnore.filter((_, i) => i !== index);
-                    updateConfig({ ignore: updated });
-                };
+                const remove = document.createElement("button");
+                remove.className = "outline secondary small-button";
+                remove.title = "Remove pattern";
+                remove.textContent = "✕";
+                remove.onclick = () => updateConfig({ ignore: currentIgnore.filter((_, i) => i !== index) });
 
-                li.appendChild(span);
-                li.appendChild(removeBtn);
+                li.append(span, remove);
                 list.appendChild(li);
             });
         }
 
         async function loadConfig() {
-            const response = await fetch("/config/filesystem");
-            if (!response.ok) return;
-            const cfg = await response.json();
-
-            document.getElementById("config-root").textContent = cfg.root;
-            document.getElementById("config-show-hidden").checked = Boolean(cfg.show_hidden);
-            renderIgnorePatterns(cfg.ignore || []);
+            const config = await api("GET", "/config/filesystem");
+            document.getElementById("config-root").textContent = config.root;
+            document.getElementById("config-show-hidden").checked = Boolean(config.show_hidden);
+            renderIgnorePatterns(config.ignore || []);
         }
 
         async function updateConfig(patch) {
-            showError(null);
-            const response = await fetch("/config/filesystem", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(patch),
-            });
+            await withErrors(() => api("PATCH", "/config/filesystem", patch));
+            // Reload either way: on failure this puts the controls back to the real values
+            await withErrors(loadConfig);
+            await navigateTo(currentPath);
+        }
 
-            if (!response.ok) {
-                const message = await response.text();
-                showError(`Failed to update settings: ${message}`);
-                await loadConfig();
-                return;
+        function fileRow({ name, isDir, size, onClick }) {
+            const tr = document.createElement("tr");
+            if (isDir) {
+                tr.className = "dir-row";
+                tr.onclick = onClick;
             }
 
-            await loadConfig();
-            await navigateTo(currentPath);
+            const nameCell = document.createElement("td");
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "entry-name";
+            nameSpan.textContent = `${isDir ? "📁" : "📄"} ${name}`;
+            nameCell.appendChild(nameSpan);
+
+            const typeCell = document.createElement("td");
+            typeCell.className = "type-cell";
+            typeCell.textContent = isDir ? "Directory" : "File";
+
+            const sizeCell = document.createElement("td");
+            sizeCell.className = "size-cell";
+            sizeCell.textContent = isDir ? "—" : formatBytes(size);
+
+            tr.append(nameCell, typeCell, sizeCell);
+            return tr;
         }
 
         async function navigateTo(path) {
             showError(null);
             const url = path ? `/files/${encodeURIComponent(path).replace(/%2F/g, "/")}` : "/files/.";
-            const response = await fetch(url);
 
-            if (!response.ok) {
-                const message = await response.text();
-                if (path && response.status === 403) {
-                    // Current folder became hidden or ignored; walk up to parent
+            let data;
+            try {
+                data = await api("GET", url);
+            } catch (error) {
+                if (path && error.status === 403) {
+                    // The current folder became hidden or ignored: walk up to the parent
                     const parts = path.split("/").filter(Boolean);
                     parts.pop();
                     return navigateTo(parts.join("/"));
                 }
-                showError(message || `Error ${response.status}`);
+                showError(error.message);
                 return;
             }
 
             currentPath = path;
             renderBreadcrumbs(currentPath);
 
-            const data = await response.json();
             const tbody = document.getElementById("file-list");
             tbody.innerHTML = "";
 
-            // Parent directory row when inside a subdirectory
             if (currentPath) {
-                const parentParts = currentPath.split("/").filter(Boolean);
-                parentParts.pop();
-                const parentPath = parentParts.join("/");
-
-                const tr = document.createElement("tr");
-                tr.className = "dir-row";
-                tr.onclick = () => navigateTo(parentPath);
-                tr.innerHTML = `
-                    <td><span class="entry-name">📁 ..</span></td>
-                    <td class="type-cell">Directory</td>
-                    <td class="size-cell">—</td>
-                `;
-                tbody.appendChild(tr);
+                const parent = currentPath.split("/").filter(Boolean);
+                parent.pop();
+                tbody.appendChild(fileRow({ name: "..", isDir: true, onClick: () => navigateTo(parent.join("/")) }));
             }
 
-            // Sort directories first, then alphabetically by name
+            // Directories first, then alphabetically by name
             const entries = Object.entries(data).sort(([nameA, infoA], [nameB, infoB]) => {
-                if (infoA.is_dir !== infoB.is_dir) {
-                    return infoA.is_dir ? -1 : 1;
-                }
+                if (infoA.is_dir !== infoB.is_dir) return infoA.is_dir ? -1 : 1;
                 return nameA.localeCompare(nameB);
             });
 
@@ -368,31 +263,13 @@
             }
 
             for (const [name, info] of entries) {
-                const tr = document.createElement("tr");
-                if (info.is_dir) {
-                    tr.className = "dir-row";
-                    const nextPath = currentPath ? `${currentPath}/${name}` : name;
-                    tr.onclick = () => navigateTo(nextPath);
-                }
-
-                const nameTd = document.createElement("td");
-                const nameSpan = document.createElement("span");
-                nameSpan.className = "entry-name";
-                nameSpan.textContent = `${info.is_dir ? "📁" : "📄"} ${name}`;
-                nameTd.appendChild(nameSpan);
-
-                const typeTd = document.createElement("td");
-                typeTd.className = "type-cell";
-                typeTd.textContent = info.is_dir ? "Directory" : "File";
-
-                const sizeTd = document.createElement("td");
-                sizeTd.className = "size-cell";
-                sizeTd.textContent = info.is_dir ? "—" : formatBytes(info.size);
-
-                tr.appendChild(nameTd);
-                tr.appendChild(typeTd);
-                tr.appendChild(sizeTd);
-                tbody.appendChild(tr);
+                const next = currentPath ? `${currentPath}/${name}` : name;
+                tbody.appendChild(fileRow({
+                    name,
+                    isDir: info.is_dir,
+                    size: info.size,
+                    onClick: () => navigateTo(next),
+                }));
             }
         }
 
@@ -410,7 +287,7 @@
             input.value = "";
         });
 
-        loadConfig().then(() => navigateTo(""));
+        withErrors(loadConfig).then(() => navigateTo(""));
     </script>
 </body>
 </html>

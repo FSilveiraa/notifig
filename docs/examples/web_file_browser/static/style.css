@@ -1,0 +1,207 @@
+/* Shared styles for every page. Pico (loaded from the CDN) does the heavy lifting;
+   this file only adds the layout and the few components the pages share. */
+
+:root {
+    --pico-font-size: 95%;
+}
+
+body {
+    padding: 1.5rem 0;
+}
+
+.muted {
+    color: var(--pico-muted-color);
+}
+
+.mono {
+    font-family: var(--pico-font-family-monospace);
+}
+
+/* Layout: a vertical sidebar next to the page's content */
+
+.layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+@media (max-width: 768px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.layout article {
+    margin: 0;
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    position: sticky;
+    top: 1.5rem;
+}
+
+.sidebar .brand {
+    margin: 0;
+}
+
+.sidebar .brand small {
+    display: block;
+}
+
+.sidebar-nav ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.sidebar-nav li {
+    list-style: none;
+    padding: 0;
+}
+
+.sidebar-nav a {
+    display: block;
+    padding: 0.4rem 0.7rem;
+    border-radius: var(--pico-border-radius);
+    text-decoration: none;
+}
+
+.sidebar-nav a:hover {
+    background: var(--pico-card-sectioning-background-color);
+}
+
+.sidebar-nav a[aria-current="page"] {
+    background: var(--pico-card-sectioning-background-color);
+    font-weight: 600;
+}
+
+.sidebar .logout {
+    width: 100%;
+    margin: 0;
+}
+
+.sidebar h6 {
+    margin-bottom: 0.5rem;
+}
+
+/* Error banner, one per page, driven by showError() in app.js */
+
+#error-banner {
+    display: none;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: var(--pico-border-radius);
+    background-color: var(--pico-del-color);
+    color: #fff;
+    font-size: 0.9rem;
+}
+
+/* Boxed monospace value, e.g. the filesystem root */
+
+.value-box {
+    font-family: var(--pico-font-family-monospace);
+    font-size: 0.82rem;
+    word-break: break-all;
+    padding: 0.45rem 0.6rem;
+    background: var(--pico-card-sectioning-background-color);
+    border-radius: var(--pico-border-radius);
+    color: var(--pico-muted-color);
+    margin-top: 0.25rem;
+    margin-bottom: 1rem;
+}
+
+/* A list of removable items, e.g. ignore patterns */
+
+.item-list {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 1rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.item-list li {
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.35rem 0.6rem;
+    background: var(--pico-card-sectioning-background-color);
+    border-radius: var(--pico-border-radius);
+    font-family: var(--pico-font-family-monospace);
+    font-size: 0.85rem;
+}
+
+.item-list li.empty {
+    background: none;
+    padding: 0;
+    font-family: inherit;
+    color: var(--pico-muted-color);
+}
+
+/* Small inline buttons inside lists and tables */
+
+.small-button {
+    padding: 0.1rem 0.45rem;
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    width: auto;
+}
+
+/* An input with its submit button on one line */
+
+.inline-form {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.inline-form input {
+    margin-bottom: 0;
+}
+
+.inline-form button {
+    width: auto;
+    margin-bottom: 0;
+    white-space: nowrap;
+}
+
+/* Tables */
+
+.empty-msg {
+    text-align: center;
+    color: var(--pico-muted-color);
+    padding: 1.5rem 0;
+}
+
+.actions-cell {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.actions-cell button + button {
+    margin-left: 0.4rem;
+}
+
+/* Login page: one centred card */
+
+body.centered {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 1rem;
+}
+
+body.centered main {
+    width: 100%;
+    max-width: 420px;
+}
